@@ -65,7 +65,8 @@ async function getSigningKey(privateJwk: string): Promise<CryptoKey> {
 
 async function vapidToken(audience: string, subject: string, privateJwk: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
-  const cached = jwtCache.get(audience);
+  const cacheKey = `${privateJwk.length}:${privateJwk.slice(-24)}|${audience}|${subject}`;
+  const cached = jwtCache.get(cacheKey);
   if (cached && cached.exp - now > 3600) return cached.token;
   const exp = now + 12 * 3600;
   const header = b64urlEncode(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
@@ -75,7 +76,7 @@ async function vapidToken(audience: string, subject: string, privateJwk: string)
   // WebCrypto ECDSA returns the raw r||s (IEEE P1363) signature, exactly what JWS ES256 needs.
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(unsigned));
   const token = `${unsigned}.${b64urlEncode(sig)}`;
-  jwtCache.set(audience, { token, exp });
+  jwtCache.set(cacheKey, { token, exp });
   return token;
 }
 

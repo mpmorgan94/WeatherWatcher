@@ -40,6 +40,9 @@ export function sanitizePrefs(input: any): Prefs {
 
 export function sanitizePlace(input: any): Place | null {
   if (!input || typeof input !== 'object') return null;
+  // A missing value must not silently become 0 (that's a real place: the Gulf of Guinea).
+  const missing = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+  if (missing(input.lat) || missing(input.lon)) return null;
   const lat = Number(input.lat), lon = Number(input.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   const str = (v: any, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);

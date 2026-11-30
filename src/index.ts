@@ -51,10 +51,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const p = sanitizePlace({ lat: q.get('lat'), lon: q.get('lon'), name: q.get('name') ?? undefined, cc: q.get('cc') ?? undefined });
     if (!p) return json({ error: 'lat/lon required' }, 400);
     const unit = q.get('unit') === 'C' ? 'C' : 'F';
-    const fz = Number(q.get('fz') ?? 32);
+    // Freeze line in °F; clamp to the same 10–40 °F range the saved preferences allow.
+    const fzRaw = Number(q.get('fz') ?? 32);
+    const fz = Number.isFinite(fzRaw) ? Math.min(40, Math.max(10, fzRaw)) : 32;
     const place = await resolvePlace(env, p);
     const [weather, official] = await Promise.all([getWeather(env, place), officialAlerts(env, place).catch(() => [])]);
-    const derived = forecastAlerts(weather, place, { thresholdC: fToC(Number.isFinite(fz) ? fz : 32), unit });
+    const derived = forecastAlerts(weather, place, { thresholdC: fToC(fz), unit });
     // Hide forecast duplicates when an official alert of the same category is active.
     const officialCats = new Set(official.map((a) => a.category));
     const alerts = [...official, ...derived.filter((a) => !officialCats.has(a.category))];

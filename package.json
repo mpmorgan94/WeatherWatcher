@@ -12,15 +12,21 @@
     "vendor": "node scripts/vendor.mjs",
     "vapid": "node scripts/generate-vapid.mjs",
     "db:init:local": "wrangler d1 execute weather-watcher --local --file=schema.sql",
-    "db:init:remote": "wrangler d1 execute weather-watcher --remote --file=schema.sql"
+    "db:init:remote": "wrangler d1 execute weather-watcher --remote --file=schema.sql",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
+    "happy-dom": "^21.0.4",
+    "http_ece": "^1.2.1",
     "maplibre-gl": "^6.20.0",
     "sharp": "^0.35.6",
     "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
     "wrangler": "^4.169.1"
   },
   "allowScripts": {

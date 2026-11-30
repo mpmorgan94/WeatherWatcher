@@ -115,6 +115,25 @@ npm run dev                                  # http://localhost:8787
 
 Other scripts: `npm run typecheck`, `npm run icons` (re-render app icons), `npm run vendor` (re-copy MapLibre and fonts from `node_modules`).
 
+## Tests
+
+```bash
+npm test            # 227 offline tests (no network): worker logic, alert loop, API, screens
+npm run test:live   # 73 live data checks against the deployed app (real NWS / Open-Meteo / NHC)
+LIVE_URL=http://localhost:8787 npm run test:live   # point the live checks at local dev instead
+```
+
+| Suite | What it proves |
+| --- | --- |
+| `tests/worker/push.test.ts` | Web Push payloads decrypt with the reference `http_ece` library; VAPID JWTs verify; 404/410 handling; key rotation |
+| `tests/worker/nws.test.ts` | Alert filtering (cancels, tests, expired, marine), categories, summaries, updates; the NWS overlay (°F→°C, night lows → next morning, freshest station, stale obs ignored, outages) |
+| `tests/worker/alerts.test.ts` | Freeze detection, "night of" wording, hard-freeze escalation, freeze-line ids; non-US hazard thresholds at their exact boundaries; NHC distances and upgrades |
+| `tests/worker/devices-weather.test.ts` | Input validation, device merge/updates, provider routing (US vs. Mexico vs. NWS outage), caching |
+| `tests/worker/notify.test.ts` | The every-minute loop against real SQLite: delivered once, update chains, quiet hours, categories, max 4/cycle, gone subscriptions, retries, follow-me, forecast heads-ups and their send window, no doubling up with official alerts. Payloads are decrypted and read like a phone would. |
+| `tests/worker/api.test.ts` | Every route, manifest sanitizing, bad input, clamped freeze line, no leaked errors, cron hook |
+| `tests/frontend/screens.test.ts` | Renders Today/Week from data and checks the numbers agree with the data and with each other (chips = tags = freeze card = sentence), freeze nights, °C, moods, window scene, cat rules |
+| `tests/live/live.test.ts` | Real data for 8 US and Mexican places is plausible and self-consistent, and matches NWS / Open-Meteo directly; endpoints, icons, service-worker files, manifest |
+
 ## Platform notes
 
 - **iPhone:** web-app push only works after **Add to Home Screen** (iOS 16.4+).
