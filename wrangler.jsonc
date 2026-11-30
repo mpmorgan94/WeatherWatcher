@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "weather-watcher",
-      "database_id": "REPLACE_WITH_D1_ID"
+      "database_id": "807cd67f-aa1e-40f7-9930-bfccaee66c0b"
     }
   ],
   // Every minute: official alerts (NWS) are checked each run so a Freeze Warning reaches
@@ -21,7 +21,7 @@
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "VAPID_PUBLIC_KEY": "BOFY1cY7_KBQtYIy4NP_LdrYH2IwErjkmSru7YaC5XJZVaoZwKY01XPCRPWpksrvG08EO-lbxEIBfZLxyhbFqGE",
-    "VAPID_SUBJECT": "https://weather-watcher.example"
+    "VAPID_SUBJECT": "https://weather-watcher.mpmorgan94.workers.dev"
   },
   "observability": { "enabled": true }
 }
