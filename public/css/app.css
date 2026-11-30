@@ -73,7 +73,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 .ptr {
   position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 30;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
+  transform: translate(-50%, -64px); opacity: 0; visibility: hidden; pointer-events: none;
 }
 .ptr-bubble {
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
@@ -317,9 +317,10 @@ select.input { appearance: none; padding-right: 30px; }
   display: flex; gap: 12px; align-items: center;
   background: var(--sheet); border: 1px solid var(--card-border); box-shadow: 0 14px 40px rgba(0,0,0,0.35);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-  transform: translateY(150%); transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1);
+  transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom))); opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s ease;
 }
-.install.show { transform: none; }
+.install.show { transform: none; opacity: 1; }
 .install img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
 .install .grow { flex: 1; min-width: 0; }
 .install b { display: block; font-size: 15.5px; font-weight: 900; }
@@ -335,12 +336,15 @@ select.input { appearance: none; padding-right: 30px; }
 /* ---------- Toast ---------- */
 #toast {
   position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) + 12px);
-  transform: translate(-50%, -150%); padding: 11px 18px; border-radius: 999px; max-width: calc(100% - 32px);
+  transform: translate(-50%, -16px) scale(0.96); padding: 11px 18px; border-radius: 999px; max-width: calc(100% - 32px);
   background: var(--sheet); border: 1px solid var(--card-border); box-shadow: var(--shadow);
-  font-weight: 800; font-size: 14.5px; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); text-align: center;
+  font-weight: 800; font-size: 14.5px; text-align: center;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  /* Fully hidden when idle (not parked off-screen, which lands behind the Dynamic Island). */
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.25s ease, visibility 0s linear 0.4s;
 }
-#toast.show { transform: translate(-50%, 0); }
+#toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; visibility: visible; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.25s ease, visibility 0s; }
 
 /* ---------- Weather icon animations ---------- */
 .wi { overflow: visible; }

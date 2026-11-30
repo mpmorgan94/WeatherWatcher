@@ -25,8 +25,12 @@ export function initPullToRefresh(onRefresh, { canPull = () => true } = {}) {
   const MAX = 120;
   let startY = null, startX = 0, dist = 0, pulling = false, busy = false, armed = false;
 
+  let hideTimer;
   const set = (d, animate = false) => {
     dist = d;
+    clearTimeout(hideTimer);
+    if (d > 0) ptr.style.visibility = 'visible';
+    else hideTimer = setTimeout(() => { if (!dist) ptr.style.visibility = 'hidden'; }, animate ? 400 : 0);
     const tr = animate ? 'transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s' : 'none';
     ptr.style.transition = tr;
     app.style.transition = animate ? 'transform .35s cubic-bezier(.2,.9,.25,1)' : 'none';
