@@ -42,14 +42,50 @@ export function freezeInfo(w) {
   }
   const d = w.daily.slice(1).find((d) => d.minC <= th);
   if (d) return { on: true, soon: true, day: d, when: f.weekday(d.t + 12 * HOUR, tz) };
-  const coldest = w.daily.reduce((a, b) => (b.minC < a.minC ? b : a), w.daily[0]);
-  return { on: false, coldest };
+  return { on: false, coldest: coldestAhead(w) };
 }
 
-function nextLow(w, hoursAhead = 18) {
+/** Coldest temperature still ahead (hourly for 7 days, then daily lows). Past lows never count. */
+export function coldestAhead(w) {
   const now = Date.now();
-  const hrs = w.hourly.filter((h) => h.t >= now && h.t <= now + hoursAhead * HOUR);
-  return hrs.reduce((a, b) => (b.tempC < a.tempC ? b : a), hrs[0] ?? { tempC: w.current.tempC, t: now });
+  const fut = w.hourly.filter((h) => h.t > now);
+  let best = fut.reduce((a, b) => (b.tempC < a.tempC ? b : a), fut[0] ?? { tempC: w.current.tempC, t: now });
+  best = { tempC: best.tempC, t: best.t };
+  const last = fut.length ? fut[fut.length - 1].t : now;
+  for (const d of w.daily) if (d.t > last && d.minC < best.tempC) best = { tempC: d.minC, t: d.t + 6 * HOUR };
+  return best;
+}
+
+/** When a low happens, in words: "tonight", "tomorrow morning", "Thursday morning". */
+function lowWhen(t, tz) {
+  const now = Date.now();
+  const day = ymd(t, tz), today = ymd(now, tz), tomorrow = ymd(now + 24 * HOUR, tz);
+  const h = f.localHour(t, tz);
+  if (day === today) return h >= 17 ? 'tonight' : 'today';
+  if (day === tomorrow && h < 10) return 'tonight';
+  const name = day === tomorrow ? 'tomorrow' : new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long' }).format(t);
+  return h < 12 ? `${name} morning` : h < 17 ? `${name} afternoon` : `${name} night`;
+}
+
+/** Tonight's low: the coldest hour from now through the next morning (10 AM at least 6 h away). */
+export function tonightLow(w) {
+  const now = Date.now();
+  let best = null;
+  for (const h of w.hourly) {
+    if (h.t < now) continue;
+    if (!best || h.tempC < best.tempC) best = h;
+    if (h.t > now + 6 * HOUR && f.localHour(h.t, w.tz) === 10) break;
+  }
+  return best ?? { tempC: w.current.tempC, t: now };
+}
+const nextLow = (w) => tonightLow(w);
+
+/** Today's high from the hourly forecast still ahead (or so far), so it matches the tags. */
+function todayHigh(w) {
+  const now = Date.now(), today = ymd(now, w.tz);
+  const rest = w.hourly.filter((h) => h.t >= now - HOUR && ymd(h.t, w.tz) === today);
+  const hi = Math.max(w.current.tempC, ...rest.map((h) => h.tempC));
+  return rest.length ? hi : w.daily[0].maxC;
 }
 function nextHigh(w, hoursAhead = 10) {
   const now = Date.now();
@@ -95,6 +131,12 @@ function story(w, fz) {
 }
 
 const patchColor = (maxC) => { const F = f.cToF(maxC); return F <= 40 ? '#9cd2e8' : F <= 52 ? '#b9dcec' : F <= 62 ? '#cfd3f2' : F <= 71 ? '#f2d6a6' : F <= 79 ? '#f2b45a' : '#ec8a62'; };
+/** Is a day's patch "freezing"? For today, only count the hours still ahead. */
+function freezingDay(w, d, i, th) {
+  if (i > 0) return d.minC <= th;
+  const now = Date.now(), today = ymd(now, w.tz);
+  return w.hourly.some((h) => h.t >= now && ymd(h.t, w.tz) === today && h.tempC <= th);
+}
 const tagColor = (tC, th) => (tC <= th ? '#a9def2' : tC <= th + 4.4 ? '#cfe6f2' : tC <= 10 ? '#e6dcf0' : '#f2d6a6');
 
 function pinnedNotes(alerts, tz) {
@@ -124,13 +166,13 @@ function checklistCard(fz) {
 
 function freezeWatchCard(w, fz) {
   const th = thresholdC();
-  const lo = fz.soon ? fz.day.minC : fz.coldest.minC;
+  const lo = fz.soon ? fz.day.minC : fz.coldest.tempC;
   const min = th - 12 * 5 / 9, max = th + 18 * 5 / 9;
   const pct = (v) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
   const title = fz.soon ? `Freeze possible ${fz.when}` : 'Freeze watch';
   const text = fz.soon
     ? `Low near ${f.temp(lo)} ${fz.when} night. We’ll send a heads-up as it gets closer.`
-    : `No freeze in the next 10 days. Coldest is ${f.temp(lo)} ${f.weekday(fz.coldest.t + 12 * HOUR, w.tz)} — ${Math.max(0, Math.round(f.tempVal(lo) - f.tempVal(th)))}° above your ${f.temp(th)} line.`;
+    : `No freeze in the next 10 days. The coldest ahead is ${f.temp(lo)} ${lowWhen(fz.coldest.t, w.tz)} — ${Math.round(f.tempVal(lo) - f.tempVal(th))}° above your ${f.temp(th)} line.`;
   return `<section class="card rise">
     <div class="card-head"><h2>${title}</h2>${fz.soon ? '<span class="badge-cold">Heads-up</span>' : '<span class="badge-ok">All clear</span>'}</div>
     <p style="font-size:14.5px;line-height:1.45;color:var(--text)">${text}</p>
@@ -144,7 +186,22 @@ function clothesline(w) {
   const tz = w.tz;
   const now = Date.now();
   const hrs = w.hourly.filter((h) => h.t >= now - HOUR);
-  const picks = [0, 2, 4, 6, 8, 10, 12].map((i) => hrs[i]).filter(Boolean);
+  // Run until about 9 AM tomorrow (8–24 h out) so tonight's low is on the line.
+  let end = hrs.findIndex((h, i) => i >= 8 && f.localHour(h.t, tz) === 9);
+  if (end < 0 || end > 24) end = Math.min(hrs.length - 1, 18);
+  const n = 7;
+  let idx = Array.from({ length: n }, (_, i) => Math.round((i * end) / (n - 1)));
+  const win = hrs.slice(0, end + 1);
+  const iMax = win.reduce((a, h, i) => (h.tempC > win[a].tempC ? i : a), 0);
+  const iMin = win.reduce((a, h, i) => (h.tempC < win[a].tempC ? i : a), 0);
+  for (const target of [iMax, iMin]) {
+    if (target === 0 || idx.includes(target)) continue;
+    let best = 1;
+    for (let j = 1; j < n; j++) if (Math.abs(idx[j] - target) < Math.abs(idx[best] - target)) best = j;
+    idx[best] = target;
+  }
+  idx = [...new Set(idx)].sort((a, b) => a - b);
+  const picks = idx.map((i) => hrs[i]).filter(Boolean);
   if (picks.length < 3) return '';
   picks[0] = { ...picks[0], tempC: w.current.tempC };
   const temps = picks.map((p) => p.tempC);
@@ -160,7 +217,7 @@ function clothesline(w) {
   }
   const anyFreeze = picks.some((p) => p.tempC <= th);
   return `<section class="card rise">
-    <div class="card-head"><h2>${f.localHour(now, tz) >= 15 || f.localHour(now, tz) < 4 ? 'Tonight on the line' : 'Today on the line'}</h2><span class="meta">next 12 hours</span></div>
+    <div class="card-head"><h2>${f.localHour(now, tz) >= 15 || f.localHour(now, tz) < 4 ? 'Tonight on the line' : 'Today &amp; tonight'}</h2><span class="meta">until ${f.hour(picks[picks.length - 1].t, tz)} ${f.weekday(picks[picks.length - 1].t, tz)}</span></div>
     <div class="line-wrap">
       <svg viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6" vector-effect="non-scaling-stroke" style="color:var(--text-dim)"/></svg>
       ${picks.map((p, i) => `<div class="htag ${p.tempC <= th ? 'freezing' : ''}" style="left:${pts[i].x}%;top:${pts[i].y}px;--r:${i % 2 ? -2.5 : 2.5}deg;--sd:${-i * 0.7}s;--tc:${tagColor(p.tempC, th)}">
@@ -181,7 +238,7 @@ function quiltMini(w) {
   })();
   return `<section class="card rise">
     <div class="card-head"><h2>This week’s quilt</h2><a class="link" href="#week" style="text-decoration:none">Open</a></div>
-    <div class="quilt mini">${days.map((d, i) => `<a class="patch ${d.minC <= th ? 'freezing' : ''}" href="#week/${i}" style="--pc:${patchColor(d.maxC)};--i:${i};text-decoration:none" aria-label="${f.weekday(d.t + 12 * HOUR, w.tz)}: high ${f.temp(d.maxC)}"><span class="d">${i === 0 ? 'Today' : f.weekday(d.t + 12 * HOUR, w.tz).slice(0, 2)}</span><span class="h">${f.tempVal(d.maxC)}</span></a>`).join('')}</div>
+    <div class="quilt mini">${days.map((d, i) => `<a class="patch ${freezingDay(w, d, i, th) ? 'freezing' : ''}" href="#week/${i}" style="--pc:${patchColor(d.maxC)};--i:${i};text-decoration:none" aria-label="${f.weekday(d.t + 12 * HOUR, w.tz)}: high ${f.temp(d.maxC)}"><span class="d">${i === 0 ? 'Today' : f.weekday(d.t + 12 * HOUR, w.tz).slice(0, 2)}</span><span class="h">${f.tempVal(d.maxC)}</span></a>`).join('')}</div>
     <p class="note-text" style="margin-top:12px">${sum}</p>
   </section>`;
 }
@@ -213,7 +270,8 @@ export function renderToday(data, ctx) {
   const st = story(w, fz);
   const c = w.current;
   const h = f.localHour(Date.now(), tz);
-  const lowToday = h >= 12 ? w.daily[1]?.minC ?? w.daily[0].minC : w.daily[0].minC;
+  const tonight = tonightLow(w);
+  const highChip = h < 17 ? `High ${f.temp(todayHigh(w))}` : `Tomorrow ${f.temp(w.daily[1]?.maxC ?? w.daily[0].maxC)}`;
   const imminent = fz.on && !fz.soon;
   return {
     scene: s,
@@ -226,7 +284,7 @@ export function renderToday(data, ctx) {
           <div class="hero-words">
             <p class="lead">${st.lead}</p>
             <p class="sub">${st.sub}</p>
-            <div class="chips">${st.pill ? `<span class="pill low">${st.pill}</span>` : `<span class="pill">High ${f.temp(w.daily[0].maxC)}</span><span class="pill low">Low ${f.temp(lowToday)}</span>`}</div>
+            <div class="chips">${st.pill ? `<span class="pill low">${st.pill}</span>` : `<span class="pill">${highChip}</span><span class="pill low">Tonight ${f.temp(tonight.tempC)}</span>`}</div>
           </div>
           <div class="tag-wrap" aria-label="Now ${f.temp(c.tempC)}, feels like ${f.temp(c.feelsC)}">
             <div class="tag-string"></div>
@@ -282,11 +340,11 @@ export function renderWeek(data, sel = 0) {
   const dayName = sel === 0 ? 'Today' : sel === 1 ? 'Tomorrow' : new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long' }).format(d.t + 12 * HOUR);
   const parts = partsOfDay(w, d);
   const fz = freezeInfo(w);
-  const coldest = days.reduce((a, b) => (b.minC < a.minC ? b : a), days[0]);
+  const coldest = coldestAhead(w);
   return `
     <header class="page-head rise"><h1>The week ahead</h1><p>${f.esc(data.place?.name || 'Your place')} · next ${days.length} days · tap a patch</p></header>
     <section class="quilt big rise" style="--i:1;margin-top:18px">
-      ${days.map((x, i) => `<button class="patch ${x.minC <= th ? 'freezing' : ''}" data-day="${i}" aria-pressed="${i === sel}" style="--pc:${patchColor(x.maxC)};--i:${i}" aria-label="${f.weekday(x.t + 12 * HOUR, tz)}, high ${f.temp(x.maxC)}, low ${f.temp(x.minC)}">
+      ${days.map((x, i) => `<button class="patch ${freezingDay(w, x, i, th) ? 'freezing' : ''}" data-day="${i}" aria-pressed="${i === sel}" style="--pc:${patchColor(x.maxC)};--i:${i}" aria-label="${f.weekday(x.t + 12 * HOUR, tz)}, high ${f.temp(x.maxC)}, low ${f.temp(x.minC)}">
         <span class="d">${i === 0 ? 'Today' : f.weekday(x.t + 12 * HOUR, tz)}</span>${icon(x.code, true)}<span class="h">${f.temp(x.maxC)}</span><span class="l">${f.temp(x.minC)}</span></button>`).join('')}
     </section>
     <div class="legend rise" style="--i:2"><span>cool</span><span class="bars"><i style="background:#9cd2e8"></i><i style="background:#b9dcec"></i><i style="background:#cfd3f2"></i><i style="background:#f2d6a6"></i><i style="background:#f2b45a"></i><i style="background:#ec8a62"></i></span><span>warm</span></div>
@@ -310,7 +368,7 @@ export function renderWeek(data, sel = 0) {
       <span style="color:var(--cold);width:34px;height:34px;display:grid">${I.snow}</span>
       <p style="font-size:14.5px;line-height:1.45">${fz.on
         ? `<strong>Freeze ${fz.soon ? 'possible' : 'expected'} ${fz.when}${fz.soon ? ' night' : ''}.</strong> Low near ${f.temp(fz.soon ? fz.day.minC : fz.low.tempC)}.`
-        : `<strong>No freeze in sight.</strong> Coldest morning is ${f.weekday(coldest.t + 12 * HOUR, tz)} at ${f.temp(coldest.minC)}, ${Math.max(0, Math.round(f.tempVal(coldest.minC) - f.tempVal(th)))}° above your line.`}</p>
+        : `<strong>No freeze in sight.</strong> The coldest ahead is ${f.temp(coldest.tempC)} ${lowWhen(coldest.t, tz)}, ${Math.round(f.tempVal(coldest.tempC) - f.tempVal(th))}° above your line.`}</p>
     </section>`;
 }
 
