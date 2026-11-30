@@ -9,6 +9,10 @@ export const DEFAULTS = {
   home: null, // { lat, lon, name, region, cc }
   track: false, // also follow my current location
   view: 'home', // 'home' | 'here'
+  checklist: {
+    enabled: true,
+    items: ['Drip indoor faucets', 'Open cabinets under sinks', 'Cover outdoor spigots', 'Bring pets and potted plants in', 'Cover garden beds'],
+  },
   prefs: {
     notify: { freeze: true, winter: true, severe: true, flood: true, heat: true, wind: false, tropical: true, other: true },
     freezeF: 32,

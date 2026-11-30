@@ -31,7 +31,7 @@ export async function openMeteoForecast(lat: number, lon: number): Promise<Weath
       isDay: !!h.is_day[i],
       gustKph: h.wind_gusts_10m[i],
     });
-    if (hourly.length >= 48) break;
+    if (hourly.length >= 168) break; // 7 days: clothesline + parts-of-day in the week view
   }
 
   const dd = d.daily;

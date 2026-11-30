@@ -67,8 +67,8 @@ export function initPullToRefresh(onRefresh, { canPull = () => true } = {}) {
     if (ready !== armed) {
       armed = ready;
       ptr.classList.toggle('ready', ready);
-      text.textContent = ready ? 'Release to refresh' : 'Pull to refresh';
-      if (ready) navigator.vibrate?.(8);
+      text.textContent = ready ? 'Let go to light it' : 'Pull to light the lantern';
+      if (ready && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(8);
     }
   }, { passive: false });
 
@@ -83,7 +83,7 @@ export function initPullToRefresh(onRefresh, { canPull = () => true } = {}) {
     busy = true;
     ptr.classList.remove('ready');
     ptr.classList.add('loading');
-    text.textContent = 'Updating…';
+    text.textContent = 'Lighting the lantern…';
     icon.style.transform = '';
     set(TRIGGER, true);
     const t0 = Date.now();
@@ -91,10 +91,10 @@ export function initPullToRefresh(onRefresh, { canPull = () => true } = {}) {
     await new Promise((r) => setTimeout(r, Math.max(0, 700 - (Date.now() - t0)))); // let the spinner be seen
     ptr.classList.remove('loading');
     ptr.classList.add('done');
-    text.textContent = 'Up to date';
+    text.textContent = 'All up to date';
     await new Promise((r) => setTimeout(r, 450));
     set(0, true);
-    setTimeout(() => { ptr.classList.remove('done'); text.textContent = 'Pull to refresh'; busy = false; }, 380);
+    setTimeout(() => { ptr.classList.remove('done'); text.textContent = 'Pull to light the lantern'; busy = false; }, 380);
   });
   addEventListener('touchcancel', () => { if (startY != null && !busy) cancel(); });
 }

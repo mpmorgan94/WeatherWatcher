@@ -7,7 +7,7 @@ import { openSheet, switchHtml, toast } from './ui.js';
 const DEFAULT = { lat: 30.2672, lon: -97.7431, name: 'Austin', region: 'Texas', cc: 'US' };
 let maplibre = null;
 
-async function loadMapLib() {
+export async function loadMapLib() {
   if (maplibre) return maplibre;
   if (!document.getElementById('maplibre-css')) {
     const l = document.createElement('link');
@@ -39,7 +39,7 @@ export function openLocationSheet({ onDone } = {}) {
   const s = settings.get();
   let picked = s.home ? { ...s.home } : null;
   let map, marker, searchTimer, reverseSeq = 0;
-  const isLight = document.documentElement.dataset.theme === 'dawn';
+  const isLight = document.documentElement.dataset.mood === 'linen';
 
   const sheet = openSheet({
     title: 'Your location',
