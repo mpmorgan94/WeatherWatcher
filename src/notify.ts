@@ -106,16 +106,24 @@ export async function runAlertCycle(env: Env, scheduledTime = Date.now(), opts: 
 
       for (const { role, place } of t.places) {
         const key = locKey(place.lat, place.lon);
-        const candidates: Alert[] = [...(official.get(key) ?? [])];
+        const off = official.get(key) ?? [];
+        const candidates: Alert[] = [...off];
         const w = weather.get(key);
         // In the US the forecast freeze heads-up is optional (NWS is primary); elsewhere it's the only freeze source.
         if (w && (t.prefs.freezeForecast !== false || !place.us)) {
-          candidates.push(...forecastAlerts(w, place, { thresholdC: fToC(t.prefs.freezeF), unit: t.prefs.unit }));
+          // Never double up: skip our forecast alert when an official one of the same kind is active.
+          const officialCats = new Set(off.map((a) => a.category));
+          candidates.push(...forecastAlerts(w, place, { thresholdC: fToC(t.prefs.freezeF), unit: t.prefs.unit }).filter((a) => !officialCats.has(a.category)));
         }
         const tz = w?.tz ?? place.tz;
 
         for (const a of candidates) {
           if (already.has(a.id)) continue;
+          // A hard-freeze push already covers this night; don't follow it with a milder one.
+          if (a.id.startsWith('fz:')) {
+            const [, k, night] = a.id.split(':');
+            if (already.has(`hfz:${k}:${night}`)) continue;
+          }
           if (!t.prefs.notify[a.category]) continue;
           if (a.category === 'other' && !a.warning && a.severity !== 'extreme' && a.severity !== 'severe') continue;
           // An update to something we already delivered: remember it silently so the chain stays deduped.

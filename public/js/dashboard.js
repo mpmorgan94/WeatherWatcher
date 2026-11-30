@@ -28,10 +28,11 @@ function freezeInfo(w) {
   if (i0 >= 0) {
     let low = hrs[i0], n = 0;
     for (let i = i0; i < hrs.length && hrs[i].tempC <= th + 0.25; i++, n++) if (hrs[i].tempC < low.tempC) low = hrs[i];
-    const startH = f.localHour(hrs[i0].t, tz);
-    const today = f.localDate(now, tz).day;
-    const startDay = f.localDate(hrs[i0].t, tz).day;
-    const when = startDay === today ? (startH < 12 ? 'this morning' : 'tonight') : startH < 12 ? 'tonight' : `${f.weekday(hrs[i0].t, tz)} night`;
+    // A freeze starting after midnight belongs to the previous evening's "night".
+    const ymd = (t) => { const p = f.localDate(t, tz); return `${p.year}-${p.month}-${p.day}`; };
+    const start = hrs[i0].t;
+    const night = ymd(f.localHour(start, tz) < 12 ? start - 12 * 3600_000 : start);
+    const when = night < ymd(now) ? 'this morning' : night === ymd(now) ? 'tonight' : night === ymd(now + 86400_000) ? 'tomorrow night' : `${f.weekday(start - 12 * 3600_000, tz)} night`;
     return { on: true, title: `Freeze ${when}`, text: `Low near ${f.temp(low.tempC)} around ${f.hour(low.t, tz)}${n >= 2 ? ` · below ${f.temp(th)} for ~${n} hrs` : ''}`, hard: low.tempC <= -3.9 };
   }
   const d = w.daily.slice(1).find((d) => d.minC <= th);

@@ -1,7 +1,7 @@
 // Service worker: offline shell, cached forecast fallback, and push notifications.
-const VERSION = 'ww-v1';
+const VERSION = 'ww-v2';
 const SHELL = [
-  '/', '/index.html', '/css/app.css',
+  '/', '/css/app.css',
   '/js/main.js', '/js/api.js', '/js/dashboard.js', '/js/format.js', '/js/icons.js', '/js/install.js', '/js/location.js',
   '/js/platform.js', '/js/push.js', '/js/settings.js', '/js/sky.js', '/js/state.js', '/js/themes.js', '/js/ui.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png', '/icons/icon.svg', '/icons/apple-touch-icon.png',
@@ -25,24 +25,25 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return; // map tiles etc. go straight to network
   if (url.pathname.startsWith('/api/')) return; // the app keeps its own forecast cache
 
-  // App shell: stale-while-revalidate so updates land on the next open.
-  if (req.mode === 'navigate') {
+  // App code + pages: network-first so a redeploy shows up immediately; cache is the offline fallback.
+  const isCode = req.mode === 'navigate' || url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname === '/';
+  if (isCode) {
     e.respondWith(
-      fetch(req).then((res) => { caches.open(VERSION).then((c) => c.put('/index.html', res.clone())); return res; })
-        .catch(() => caches.match('/index.html')),
+      fetch(req)
+        .then((res) => {
+          if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req.mode === 'navigate' ? '/' : req, copy)); }
+          return res;
+        })
+        .catch(async () => (await caches.match(req.mode === 'navigate' ? '/' : req)) || caches.match('/')),
     );
     return;
   }
+  // Static assets (icons, fonts, map library): cache-first.
   e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req).then((res) => {
-        if (res.ok && (url.pathname.startsWith('/js/') || url.pathname.startsWith('/css/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/vendor/'))) {
-          caches.open(VERSION).then((c) => c.put(req, res.clone()));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    }),
+    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok && (url.pathname.startsWith('/icons/') || url.pathname.startsWith('/vendor/'))) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    })),
   );
 });
 
