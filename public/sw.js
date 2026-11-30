@@ -1,5 +1,5 @@
 // Service worker: offline shell, cached forecast fallback, and push notifications.
-const VERSION = 'ww-v5';
+const VERSION = 'ww-v6';
 const SHELL = [
   '/', '/css/app.css',
   '/js/main.js', '/js/api.js', '/js/cats.js', '/js/gestures.js', '/js/dashboard.js', '/js/format.js', '/js/icons.js', '/js/install.js', '/js/location.js',

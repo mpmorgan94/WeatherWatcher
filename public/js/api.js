@@ -1,4 +1,4 @@
-import { unit } from './format.js';
+import { homeUnit, unit } from './format.js';
 import { deviceToken, local, settings } from './state.js';
 
 async function req(path, opts = {}) {
@@ -34,7 +34,7 @@ export function syncDevice(extra = {}) {
   const s = settings.get();
   const body = {
     token: deviceToken(),
-    prefs: { ...s.prefs, unit: unit() },
+    prefs: { ...s.prefs, unit: homeUnit() },
     home: s.home ? { lat: s.home.lat, lon: s.home.lon, name: s.home.name, cc: s.home.cc } : null,
     track: s.track,
     ...extra,

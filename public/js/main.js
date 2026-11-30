@@ -1,7 +1,7 @@
 import { cachedWeather, fetchWeather, reverse, syncDevice } from './api.js';
 import { pepperHtml, wirePetting } from './cats.js';
 import { openAlertSheet, renderToday, renderWeek, thresholdC } from './dashboard.js';
-import { ago, esc, localHour } from './format.js';
+import { ago, esc, localHour, setViewCountry } from './format.js';
 import { disableZoom, initPullToRefresh } from './gestures.js';
 import { injectDefs } from './icons.js';
 import { openInstallSheet, showBanner } from './install.js';
@@ -17,7 +17,9 @@ import { toast } from './ui.js';
 const view = document.getElementById('view');
 const dock = document.getElementById('dock');
 let data = null; // weather payload for the active place
-let loading = false;
+let loading = null; // key of the place currently being fetched
+let reqSeq = 0;
+const keyOf = (p) => (p ? `${p.lat.toFixed(2)},${p.lon.toFixed(2)}` : '');
 let pendingAlert = new URLSearchParams(location.search).get('alert');
 
 injectDefs();
@@ -58,7 +60,10 @@ function applyIdentity() {
   document.getElementById('apple-title').content = name;
   document.getElementById('manifest-link').href = `/manifest.webmanifest?name=${encodeURIComponent(name)}`;
   const p = activePlace();
-  document.getElementById('place-name').textContent = p ? p.name || (p.role === 'here' ? 'Current location' : 'Home') : name;
+  setViewCountry(p?.cc);
+  const here = p?.role === 'here' && settings.get().home;
+  document.getElementById('place-name').textContent = p ? (here ? `Near ${p.name || 'you'}` : p.name || (p.role === 'here' ? 'Current location' : 'Home')) : name;
+  document.getElementById('place-pill').classList.toggle('is-here', !!here);
   const dateEl = document.getElementById('topbar-date');
   if (data?.weather) {
     const tz = data.weather.tz;
@@ -164,7 +169,8 @@ function render() {
   if (!data) { view.innerHTML = LOADER; return; }
 
   if (tab === 'week') {
-    view.innerHTML = renderWeek(data, arg ?? 0);
+    view.innerHTML = switcher() + renderWeek(data, arg ?? 0);
+    view.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
     view.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => history.replaceState(null, '', `#week/${b.dataset.day}`) || render()));
     wirePetting(view);
     return;
@@ -178,7 +184,7 @@ function render() {
     const a = data.alerts.find((x) => x.id === b.dataset.alert);
     if (a) openAlertSheet(a, data.weather.tz);
   }));
-  view.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { settings.set({ view: b.dataset.view }); data = cachedWeather(activePlace()); render(); refresh(); }));
+  view.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
   view.querySelector('#refresh-btn')?.addEventListener('click', () => refresh({ force: true }));
   view.querySelector('#promo-x')?.addEventListener('click', () => { local.set('ww.promoDismissed', Date.now()); render(); });
   view.querySelector('#promo-go')?.addEventListener('click', async () => {
@@ -205,30 +211,46 @@ function render() {
   }
 }
 
+/** Switch between the home place and "near me". Nothing from the other place may linger. */
+function switchView(v) {
+  settings.set({ view: v });
+  data = cachedWeather(activePlace()); // null if never fetched → loader, never the other place's data
+  render();
+  refresh();
+}
+
 // ---------- Data ----------
 async function refresh({ force = false } = {}) {
   const place = activePlace();
   if (!place) return render();
-  if (!data || data.place?.lat?.toFixed(2) !== place.lat.toFixed(2)) data = cachedWeather(place);
+  const key = keyOf(place);
+  if (!data || keyOf(data.place) !== key) data = cachedWeather(place);
   applyLook();
   render();
-  if (loading) return;
+  if (loading === key) return; // this place is already on its way
   if (!force && data && Date.now() - data.fetchedAt < 5 * 60_000) return;
-  loading = true;
+  loading = key;
+  const seq = ++reqSeq;
   view.querySelector('#refresh-btn')?.classList.add('spinning');
   try {
-    data = await fetchWeather(place);
+    const fresh = await fetchWeather(place);
+    // Drop a response for a place that's no longer on screen (e.g. tapped "Near me" mid-load).
+    if (seq !== reqSeq || keyOf(activePlace()) !== key) return;
+    data = fresh;
     applyLook();
     if (route().tab !== 'alerts') render();
   } catch {
+    if (seq !== reqSeq) return;
     if (!data && route().tab !== 'alerts') {
       view.innerHTML = `<section class="card" style="margin-top:40px;text-align:center"><h2>The window’s fogged up</h2><p class="note-text" style="margin:8px 0 16px">${navigator.onLine ? 'Couldn’t reach the weather service. Try again in a moment.' : 'You appear to be offline.'}</p><button class="btn btn-primary" id="retry">Try again</button></section>`;
       view.querySelector('#retry')?.addEventListener('click', () => refresh({ force: true }));
     }
     if (data) toast('Showing the saved forecast — couldn’t refresh');
   } finally {
-    loading = false;
-    view.querySelector('#refresh-btn')?.classList.remove('spinning');
+    if (seq === reqSeq) {
+      loading = null;
+      view.querySelector('#refresh-btn')?.classList.remove('spinning');
+    }
   }
 }
 
@@ -254,7 +276,11 @@ async function updateCurrentLocation() {
 }
 
 // ---------- Wiring ----------
-document.getElementById('place-pill').addEventListener('click', () => openLocationSheet({ onDone: () => { data = null; refresh(); } }));
+document.getElementById('place-pill').addEventListener('click', () => {
+  const p = activePlace();
+  const viewingHere = p?.role === 'here' && settings.get().home ? p : null;
+  openLocationSheet({ onDone: () => { data = null; refresh(); }, viewingHere, onShowHome: () => switchView('home') });
+});
 addEventListener('hashchange', () => render());
 
 settings.subscribe((s, patch) => {

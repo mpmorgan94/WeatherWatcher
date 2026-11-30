@@ -495,3 +495,7 @@ select.input { appearance: none; width: auto; min-height: 44px; padding: 0 14px;
 @keyframes cat-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes cat-wiggle { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-6deg) scale(1.06); } 50% { transform: rotate(5deg) scale(1.06); } 75% { transform: rotate(-3deg); } }
 @keyframes cat-heart { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 20% { opacity: 1; transform: translate(-50%, -80%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(0.9); } }
+
+/* Location pill while viewing "near me": a solid, frost-blue outline so it's clearly not the home place */
+.place-pill.is-here { border-style: solid; border-color: color-mix(in srgb, var(--cold) 55%, transparent); }
+.place-pill.is-here .ico:first-child { color: var(--cold); }

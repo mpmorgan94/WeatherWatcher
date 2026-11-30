@@ -1,10 +1,15 @@
 // Units + time formatting. All data arrives metric; the user's unit is applied here.
 import { settings } from './state.js';
 
+// The place currently on screen (home, or "near me"). Set by main.js.
+let viewCc = null;
+export const setViewCountry = (cc) => { viewCc = cc || null; };
+
 export const unit = () => settings.get().unit === 'auto' ? autoUnit() : settings.get().unit;
-/** Auto units follow the chosen place: °F for the US, °C elsewhere (e.g. Mexico). */
-export function autoUnit() {
-  const cc = settings.get().home?.cc;
+/** The unit for notifications: the saved home place decides, not whatever is on screen right now. */
+export const homeUnit = () => settings.get().unit === 'auto' ? autoUnit(settings.get().home?.cc) : settings.get().unit;
+/** Auto units follow the place being viewed: °F for the US, °C elsewhere (e.g. Mexico). */
+export function autoUnit(cc = viewCc ?? settings.get().home?.cc) {
   if (cc) return ['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'LR', 'BS', 'BZ', 'KY', 'PW'].includes(cc.toUpperCase()) ? 'F' : 'C';
   return /-(US|LR|BS|BZ|KY|PW)\b/i.test(navigator.language || 'en-US') ? 'F' : 'C';
 }

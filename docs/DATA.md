@@ -11,7 +11,7 @@ This is the exact path every number takes: where it comes from, how it's transfo
 - [7. Caching and freshness](#7-caching-and-freshness)
 - [8. What is stored, and what is shared](#8-what-is-stored-and-what-is-shared)
 
-All values travel in metric (°C, mm, km/h, hPa) and are converted to the user's unit only at display time (`public/js/format.js`). Times are epoch milliseconds and are always formatted in the **location's** time zone, not the phone's.
+All values travel in metric (°C, mm, km/h, hPa) and are converted to the user's unit only at display time (`public/js/format.js`). With units on **Auto**, the place on screen decides (°F for US places, °C elsewhere): viewing "Near me" in Mexico shows °C even if home is in the US. Notifications always use the home place's unit. Times are epoch milliseconds and are always formatted in the **location's** time zone, not the phone's.
 
 ---
 
@@ -161,6 +161,7 @@ All in `public/js/dashboard.js` unless noted. "Line" means the user's freeze lin
 | --- | --- |
 | **Window scene** (`scene.js`) | Current weather code, day/night, temperature vs. line, and mood. Sky gradient by day/night × clear/cloudy/wet/snowy; sun or moon only when clear or partly cloudy; snowy ground and sill when snowing or at/below the line; frost on the glass at/below the line (or in Snowed In); condensation when ≤ 7°C; droplets and rain when wet; lightning for thunderstorms; stars at night when clear. |
 | **Mood** (`themes.js`) | Snowed In if snowing, sleeting or current temp ≤ max(line, 0.5°C); Rainy Window if raining or storming; Fireside at night below 10°C; Linen in daytime when clear or partly cloudy and above 4°C; otherwise Lamplight. A pinned mood overrides this. |
+| **Home / Near me** | With follow-me on, a switch on Today and Week picks which place every number comes from. Switching shows that place's saved forecast or a loader, never the other place's data, and a late response for the place you just left is discarded. The location pill reads "Near {place}" and, when tapped, says it edits the fixed home place. |
 | **Hanging tag** | Current temperature, condition label (the NWS station text when available) and feels-like. |
 | **Sentence** | Before 3 PM: the warmest hour in the next 10 hours ("Warming to 64° by 4pm"). From 3 PM to 4 AM: tonight's low ("Dipping to 42° by dawn"). During an imminent freeze: the freeze low and its hour. |
 | **High chip** | Before 5 PM: the warmest of the current temperature and today's remaining hourly temperatures, so it matches the sentence and tags. After 5 PM: tomorrow's daily high, labelled "Tomorrow". |

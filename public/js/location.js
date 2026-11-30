@@ -16,7 +16,8 @@ export async function loadMapLib() {
     l.href = '/vendor/maplibre/maplibre-gl.css';
     document.head.append(l);
   }
-  maplibre = await import('/vendor/maplibre/maplibre-gl.mjs');
+  const url = '/vendor/maplibre/maplibre-gl.mjs';
+  maplibre = await import(/* @vite-ignore */ url);
   return maplibre;
 }
 
@@ -35,15 +36,16 @@ const PIN = `<svg class="map-pin" viewBox="0 0 44 54"><defs><linearGradient id="
   <path d="M22 52s-17-15-17-29a17 17 0 0 1 34 0c0 14-17 29-17 29Z" fill="url(#pin-g)" stroke="#fff" stroke-width="2.5"/>
   <circle cx="22" cy="22" r="7" fill="#fff"/></svg>`;
 
-export function openLocationSheet({ onDone } = {}) {
+export function openLocationSheet({ onDone, viewingHere = null, onShowHome = null } = {}) {
   const s = settings.get();
   let picked = s.home ? { ...s.home } : null;
   let map, marker, searchTimer, reverseSeq = 0;
   const isLight = document.documentElement.dataset.mood === 'linen';
 
   const sheet = openSheet({
-    title: 'Your location',
+    title: viewingHere ? 'Home place' : 'Your location',
     html: `
+      ${viewingHere ? `<div class="note boxed" style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span style="flex:1">You’re looking at weather <b>near you</b> in <b>${esc(viewingHere.name || 'your current spot')}</b>. Below is your fixed home place${s.home?.name ? ` (<b>${esc(s.home.name)}</b>)` : ''}.</span>${onShowHome ? `<button class="btn btn-ghost btn-small" id="loc-show-home">Show ${esc(s.home?.name || 'home')}</button>` : ''}</div>` : ''}
       <div class="search-wrap">
         <input class="input" id="loc-q" type="search" placeholder="Search a city — e.g. Austin, Monterrey" autocomplete="off" enterkeyhint="search">
       </div>
@@ -61,6 +63,7 @@ export function openLocationSheet({ onDone } = {}) {
     onClose: () => map?.remove(),
   });
   const $ = (sel) => sheet.el.querySelector(sel);
+  $('#loc-show-home')?.addEventListener('click', () => { sheet.close(); onShowHome?.(); });
 
   const renderSelected = () => {
     $('#loc-selected').innerHTML = picked
