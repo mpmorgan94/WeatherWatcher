@@ -6,6 +6,7 @@ export const DEFAULTS = {
   theme: 'auto',
   unit: 'auto',
   animations: true,
+  cats: true, // Hearthside cat companions
   home: null, // { lat, lon, name, region, cc }
   track: false, // also follow my current location
   view: 'home', // 'home' | 'here'

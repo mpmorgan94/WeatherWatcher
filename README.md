@@ -16,6 +16,8 @@ Weather seen from a warm window. Lamplit navy, frosted glass, stitched fabric ca
 - **Temperature quilt**: a 7-day preview on Today; the **Week** tab has 10 days with a story for each, including morning/afternoon/evening/overnight.
 - **"Before bed"** freeze-prep checklist on freeze nights (editable).
 - **Alerts tab**: lamp-style switches, a freeze-line slider (25–36°F), quiet hours, place with a mini map, follow-me, mood, units, app name.
+- **Cat companions**: Pepper sits on the windowsill and reacts to the weather (scarf in snow, pawing at rain, curled by the fire, sprawled in the sun). Biscuit hangs from the coldest clothesline tag. Mochi naps on the quilt. Smudge peeks over the notebook and bats a ball of yarn whose thread becomes the card's stitching. Tap a cat to pet it. During an official warning only Pepper stays, sitting alert. You can turn them off in Alerts › Display.
+- **Window Cat app icon**: Pepper on the sill under the moon.
 - A lantern for pull-to-refresh, a steaming mug while loading, no page zoom on phones.
 
 ## Alerts
@@ -54,6 +56,7 @@ public/               Static PWA (vanilla JS modules, no build step), served by 
   js/scene.js         The window scene for the current weather
   js/sky.js           Animated rain/snow/stars/lightning inside the window
   js/themes.js        Moods and the "match the weather" rules
+  js/cats.js          Cat companions (SVG + CSS animation, petting)
   js/settings.js      Alerts tab
   js/location.js      Location picker + map (MapLibre + OpenFreeMap)
   js/install.js       Install guidance per phone/browser

@@ -1,6 +1,7 @@
 // Hearthside screens: Today (window, tag, notes, clothesline, quilt, notebook) and Week (quilt + day story).
 import * as f from './format.js';
 import { icon, kind, label } from './icons.js';
+import { biscuitHtml, catsOn, mochiHtml, pepperHtml, smudgeHtml } from './cats.js';
 import { sceneFor, windowHtml } from './scene.js';
 import { local, settings } from './state.js';
 import { openSheet } from './ui.js';
@@ -181,7 +182,7 @@ function freezeWatchCard(w, fz) {
   </section>`;
 }
 
-function clothesline(w) {
+function clothesline(w, cat = {}) {
   const th = thresholdC();
   const tz = w.tz;
   const now = Date.now();
@@ -216,18 +217,20 @@ function clothesline(w) {
     d += ` C${p1.x + (p2.x - p0.x) / 6} ${p1.y + (p2.y - p0.y) / 6}, ${p2.x - (p3.x - p1.x) / 6} ${p2.y - (p3.y - p1.y) / 6}, ${p2.x} ${p2.y}`;
   }
   const anyFreeze = picks.some((p) => p.tempC <= th);
+  const iCold = temps.indexOf(lo);
+  const lineH = cat.biscuit ? Math.max(190, Math.round(pts[iCold].y) + 178) : 190;
   return `<section class="card rise">
     <div class="card-head"><h2>${f.localHour(now, tz) >= 15 || f.localHour(now, tz) < 4 ? 'Tonight on the line' : 'Today &amp; tonight'}</h2><span class="meta">until ${f.hour(picks[picks.length - 1].t, tz)} ${f.weekday(picks[picks.length - 1].t, tz)}</span></div>
-    <div class="line-wrap">
+    <div class="line-wrap" style="height:${lineH}px">
       <svg viewBox="0 0 100 190" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6" vector-effect="non-scaling-stroke" style="color:var(--text-dim)"/></svg>
       ${picks.map((p, i) => `<div class="htag ${p.tempC <= th ? 'freezing' : ''}" style="left:${pts[i].x}%;top:${pts[i].y}px;--r:${i % 2 ? -2.5 : 2.5}deg;--sd:${-i * 0.7}s;--tc:${tagColor(p.tempC, th)}">
-        <div class="pin"></div><div class="card-t"><span class="t">${i === 0 ? 'Now' : f.hour(p.t, tz)}</span><span class="v">${f.temp(p.tempC)}</span><span class="p">${p.pop >= 30 ? `${Math.round(p.pop / 10) * 10}%` : ''}</span></div></div>`).join('')}
+        <div class="pin"></div><div class="card-t"><span class="t">${i === 0 ? 'Now' : f.hour(p.t, tz)}</span><span class="v">${f.temp(p.tempC)}</span><span class="p">${p.pop >= 30 ? `${Math.round(p.pop / 10) * 10}%` : ''}</span></div>${cat.biscuit && i === iCold ? biscuitHtml({ scarf: cat.scarf }) : ''}</div>`).join('')}
     </div>
-    <p class="note-text">${anyFreeze ? `White-rimmed tags are at or below your ${f.temp(th)} line.` : 'Tags turn icy blue as it cools; the line sags toward the low.'}</p>
+    <p class="note-text">${anyFreeze ? `White-rimmed tags are at or below your ${f.temp(th)} line.` : cat.biscuit ? 'Biscuit always hangs on the coldest tag.' : 'Tags turn icy blue as it cools; the line sags toward the low.'}</p>
   </section>`;
 }
 
-function quiltMini(w) {
+function quiltMini(w, mochi = false) {
   const days = w.daily.slice(0, 7);
   const th = thresholdC();
   const sum = (() => {
@@ -236,20 +239,22 @@ function quiltMini(w) {
     const trend = last > first + 3 ? 'Warming through the week' : last < first - 3 ? 'Cooling off through the week' : 'Steady temperatures all week';
     return wet > 0 ? `${trend}; ${label(days[wet].code).toLowerCase()} likely ${f.weekday(days[wet].t + 12 * HOUR, w.tz)} (${Math.round(days[wet].pop)}%).` : `${trend}, mostly dry.`;
   })();
-  return `<section class="card rise">
+  return `<section class="card rise ${mochi ? 'has-mochi' : ''}">
+    ${mochi ? mochiHtml() : ''}
     <div class="card-head"><h2>This week’s quilt</h2><a class="link" href="#week" style="text-decoration:none">Open</a></div>
     <div class="quilt mini">${days.map((d, i) => `<a class="patch ${freezingDay(w, d, i, th) ? 'freezing' : ''}" href="#week/${i}" style="--pc:${patchColor(d.maxC)};--i:${i};text-decoration:none" aria-label="${f.weekday(d.t + 12 * HOUR, w.tz)}: high ${f.temp(d.maxC)}"><span class="d">${i === 0 ? 'Today' : f.weekday(d.t + 12 * HOUR, w.tz).slice(0, 2)}</span><span class="h">${f.tempVal(d.maxC)}</span></a>`).join('')}</div>
     <p class="note-text" style="margin-top:12px">${sum}</p>
   </section>`;
 }
 
-function notebook(w) {
+function notebook(w, smudge = false) {
   const c = w.current, d = w.daily[0], tz = w.tz;
   const uv = Math.round(d?.uv ?? 0);
   const uvText = uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 'high, wear sunscreen' : 'very high';
   const rain = d.precipMm >= 0.3 ? `${f.precip(d.precipMm)} today (${Math.round(d.pop)}%)` : d.pop >= 20 ? `${Math.round(d.pop)}% chance today` : 'None expected today';
   const row = (ico, k, v) => `<div class="nb-row">${ico}<span class="k">${k}</span><span class="v">${v}</span></div>`;
-  return `<section class="card notebook rise">
+  return `<section class="card notebook rise ${smudge ? 'has-smudge' : ''}">
+    ${smudge ? smudgeHtml() : ''}
     <h2 style="margin-bottom:6px">Notes from outside</h2>
     ${row(I.wind, 'Wind', `${f.speed(c.windKph)} ${f.speedUnit()} from the ${f.compass(c.windDir)}${c.gustKph > c.windKph + 8 ? `, gusts ${f.speed(c.gustKph)}` : ''}`)}
     ${row(I.drop, 'Humidity', `${Math.round(c.humidity)}%${c.dewC != null ? `, dew point ${f.temp(c.dewC)}` : ''}`)}
@@ -273,13 +278,16 @@ export function renderToday(data, ctx) {
   const tonight = tonightLow(w);
   const highChip = h < 17 ? `High ${f.temp(todayHigh(w))}` : `Tomorrow ${f.temp(w.daily[1]?.maxC ?? w.daily[0].maxC)}`;
   const imminent = fz.on && !fz.soon;
+  // Serious weather, serious app: during an official warning only Pepper stays (ears back).
+  const warning = (data.alerts || []).some((a) => a.warning && a.source !== 'forecast');
+  const extras = catsOn() && !warning;
   return {
     scene: s,
     html: `
       ${ctx.switcher || ''}
       ${pinnedNotes(data.alerts || [], tz)}
       <section class="hero rise" style="--i:1">
-        ${windowHtml(s)}
+        <div class="window-wrap">${windowHtml(s)}${pepperHtml(ctx.mood, warning)}</div>
         <div class="hero-row">
           <div class="hero-words">
             <p class="lead">${st.lead}</p>
@@ -295,9 +303,9 @@ export function renderToday(data, ctx) {
       ${ctx.promo || ''}
       ${imminent ? checklistCard(fz) : freezeWatchCard(w, fz)}
       ${imminent && fz.thaw ? `<section class="card rise" style="display:flex;align-items:center;gap:14px"><span style="color:var(--accent);width:34px;height:34px;display:grid">${I.sunUp}</span><p style="font-size:14.5px;line-height:1.45"><strong>Thawing by ${f.hour(fz.thaw, tz)} ${f.weekday(fz.thaw, tz)}.</strong> High near ${f.temp((w.daily.find((d) => d.t + 24 * HOUR > fz.thaw) || w.daily[1]).maxC)}.</p></section>` : ''}
-      ${clothesline(w)}
-      ${quiltMini(w)}
-      ${notebook(w)}
+      ${clothesline(w, { biscuit: extras, scarf: ctx.mood === 'snowed' || imminent })}
+      ${quiltMini(w, extras)}
+      ${notebook(w, extras)}
       <footer class="foot">
         <button class="refresh" id="refresh-btn"><svg viewBox="0 0 24 24" class="ico" style="width:15px;height:15px" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> Updated <span id="updated-ago">${f.ago(data.fetchedAt || w.updated)}</span></button>
         <span>Pull down to lower the lantern</span>
@@ -331,6 +339,7 @@ function partsOfDay(w, day) {
 
 export function renderWeek(data, sel = 0) {
   const w = data.weather;
+  const weekCat = catsOn() && !(data.alerts || []).some((a) => a.warning && a.source !== 'forecast');
   const tz = w.tz;
   const th = thresholdC();
   const days = w.daily.slice(0, 10);
@@ -342,7 +351,7 @@ export function renderWeek(data, sel = 0) {
   const fz = freezeInfo(w);
   const coldest = coldestAhead(w);
   return `
-    <header class="page-head rise"><h1>The week ahead</h1><p>${f.esc(data.place?.name || 'Your place')} · next ${days.length} days · tap a patch</p></header>
+    <header class="page-head rise ${weekCat ? 'with-cat' : ''}"><div><h1>The week ahead</h1><p>${f.esc(data.place?.name || 'Your place')} · next ${days.length} days · tap a patch</p></div>${weekCat ? mochiHtml() : ''}</header>
     <section class="quilt big rise" style="--i:1;margin-top:18px">
       ${days.map((x, i) => `<button class="patch ${freezingDay(w, x, i, th) ? 'freezing' : ''}" data-day="${i}" aria-pressed="${i === sel}" style="--pc:${patchColor(x.maxC)};--i:${i}" aria-label="${f.weekday(x.t + 12 * HOUR, tz)}, high ${f.temp(x.maxC)}, low ${f.temp(x.minC)}">
         <span class="d">${i === 0 ? 'Today' : f.weekday(x.t + 12 * HOUR, tz)}</span>${icon(x.code, true)}<span class="h">${f.temp(x.maxC)}</span><span class="l">${f.temp(x.minC)}</span></button>`).join('')}

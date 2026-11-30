@@ -1,8 +1,8 @@
 // Service worker: offline shell, cached forecast fallback, and push notifications.
-const VERSION = 'ww-v4';
+const VERSION = 'ww-v5';
 const SHELL = [
   '/', '/css/app.css',
-  '/js/main.js', '/js/api.js', '/js/gestures.js', '/js/dashboard.js', '/js/format.js', '/js/icons.js', '/js/install.js', '/js/location.js',
+  '/js/main.js', '/js/api.js', '/js/cats.js', '/js/gestures.js', '/js/dashboard.js', '/js/format.js', '/js/icons.js', '/js/install.js', '/js/location.js',
   '/js/platform.js', '/js/push.js', '/js/scene.js', '/js/settings.js', '/js/sky.js', '/js/state.js', '/js/themes.js', '/js/ui.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png', '/icons/icon.svg', '/icons/apple-touch-icon.png',
   '/vendor/fonts/nunito-latin-wght-normal.woff2', '/vendor/fonts/fraunces-latin-soft-normal.woff2', '/vendor/fonts/fraunces-latin-soft-italic.woff2',

@@ -1,94 +1,68 @@
-// Renders the app icon in every style + size from one SVG template using sharp.
+// Renders the "Window Cat" app icon (Pepper on the sill under the moon) in every size using sharp.
 //   node scripts/build-icons.mjs
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const STYLES = {
-  midnight: { bg: ['#2b3d7a', '#101a3a', '#0b1226'], glow: '#ffcf8a', moon: '#ffe4ad', cloud: ['#ffffff', '#c9d5f5'], shade: '#8fa3d9', flake: '#bfe3ff', star: '#fff6dc' },
-  frost:    { bg: ['#3d8fb0', '#15405a', '#0c2232'], glow: '#d9f6ff', moon: '#f2fdff', cloud: ['#ffffff', '#cbeefb'], shade: '#86bfd6', flake: '#ffffff', star: '#e9fbff' },
-  hearth:   { bg: ['#7a3e2c', '#3a1f19', '#1f1210'], glow: '#ffb35c', moon: '#ffd08a', cloud: ['#fff3e4', '#ecc9ad'], shade: '#b98a70', flake: '#ffd29a', star: '#ffe2b8' },
-  aurora:   { bg: ['#1d5f66', '#12303f', '#0a1a26'], glow: '#9dffd0', moon: '#effff7', cloud: ['#f4fdff', '#c2e3ea'], shade: '#7fb1bd', flake: '#c9fff0', star: '#eafff6', aurora: true },
-  dawn:     { bg: ['#ffe2c6', '#f7bfc8', '#c9b6e8'], glow: '#fff4c7', moon: '#fff1b8', cloud: ['#ffffff', '#f3dbe6'], shade: '#d7aec4', flake: '#ffffff', star: '#ffffff', sun: true },
-};
+const CAT = '#17141d';
 
-function flake(x, y, s, color) {
-  const l = 15 * s;
-  const lines = [0, 60, 120].map((a) => {
-    const r = (a * Math.PI) / 180;
-    const dx = Math.cos(r) * l, dy = Math.sin(r) * l;
-    return `<line x1="${x - dx}" y1="${y - dy}" x2="${x + dx}" y2="${y + dy}"/>`;
-  });
-  return `<g stroke="${color}" stroke-width="${6.5 * s}" stroke-linecap="round">${lines.join('')}</g>`;
-}
-
-function art(c) {
-  const stars = [[118, 118, 4.5], [182, 78, 3.2], [92, 214, 3], [432, 292, 3.4], [256, 104, 2.6], [446, 84, 2.4], [150, 170, 2]]
-    .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.star}" opacity="${c.sun ? 0.75 : 0.9}"/>`).join('');
-  const aurora = c.aurora
-    ? `<path d="M-20 210 C 90 120, 200 250, 300 170 S 470 120, 540 170 L540 250 C 450 200, 380 250, 290 240 S 100 210, -20 290 Z" fill="url(#aur)" opacity="0.55" filter="url(#soft)"/>`
-    : '';
-  const body = c.sun
-    ? `<circle cx="340" cy="172" r="70" fill="${c.moon}"/>`
-    : `<g mask="url(#crescent)"><circle cx="340" cy="172" r="72" fill="${c.moon}"/></g>`;
+function art() {
   return `
-    ${aurora}
-    ${stars}
-    <circle cx="340" cy="172" r="175" fill="url(#glow)"/>
-    ${body}
-    <g filter="url(#shadow)">
-      <g fill="url(#cloud)">
-        <circle cx="198" cy="332" r="64"/>
-        <circle cx="272" cy="298" r="86"/>
-        <circle cx="350" cy="338" r="60"/>
-        <rect x="146" y="330" width="262" height="66" rx="33"/>
-      </g>
-    </g>
-    <path d="M 160 372 Q 270 398 396 372" stroke="${c.shade}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.35"/>
-    ${flake(206, 444, 1, c.flake)}
-    ${flake(290, 462, 0.8, c.flake)}
-    ${flake(366, 438, 0.9, c.flake)}`;
+    <circle cx="256" cy="262" r="220" fill="url(#glow)"/>
+    <path d="M136 410 V 250 A 120 120 0 0 1 376 250 V 410 Z" fill="#4a3833"/>
+    <path d="M152 404 V 252 A 104 104 0 0 1 360 252 V 404 Z" fill="url(#glass)"/>
+    <circle cx="310" cy="214" r="26" fill="#f6e2b1"/><circle cx="323" cy="205" r="23" fill="#2a3a69"/>
+    <circle cx="196" cy="206" r="3.5" fill="#fff6dc"/><circle cx="226" cy="178" r="2.5" fill="#fff6dc"/><circle cx="286" cy="262" r="2.5" fill="#fff6dc"/>
+    <path d="M152 380 C 200 362, 260 372, 300 366 S 350 360, 360 364 V 404 H 152 Z" fill="#151e3b"/>
+    <rect x="250" y="144" width="12" height="260" fill="#4a3833"/>
+    <rect x="152" y="290" width="208" height="12" fill="#4a3833"/>
+    <rect x="116" y="402" width="280" height="26" rx="12" fill="#5a463f"/>
+    <g transform="translate(186 248) scale(2)">
+      <path d="M46 74 C 58 80, 58 94, 50 106" fill="none" stroke="${CAT}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M14 78 C 10 56, 18 38, 35 36 C 52 38, 60 56, 56 78 Z" fill="${CAT}"/>
+      <circle cx="35" cy="26" r="15" fill="${CAT}"/>
+      <path d="M22 19 L21 4 L32 13 Z M48 19 L49 4 L38 13 Z" fill="${CAT}"/>
+    </g>`;
 }
 
-function svg(style, { rounded = false, scale = 1 } = {}) {
-  const c = STYLES[style];
+function svg({ rounded = false, scale = 1 } = {}) {
   const inset = (512 - 512 * scale) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="${c.bg[0]}"/><stop offset="0.55" stop-color="${c.bg[1]}"/><stop offset="1" stop-color="${c.bg[2]}"/>
-    </linearGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="${c.glow}" stop-opacity="0.55"/><stop offset="0.45" stop-color="${c.glow}" stop-opacity="0.16"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient>
-    <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.cloud[0]}"/><stop offset="1" stop-color="${c.cloud[1]}"/></linearGradient>
-    <linearGradient id="aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5dffb5"/><stop offset="0.5" stop-color="#46d3ff"/><stop offset="1" stop-color="#b98bff"/></linearGradient>
-    <mask id="crescent"><rect width="512" height="512" fill="#fff"/><circle cx="374" cy="146" r="64" fill="#000"/></mask>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="${c.sun ? 0.12 : 0.35}"/></filter>
-    <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#2b3d7a"/><stop offset="1" stop-color="#0b1226"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffc77a" stop-opacity=".42"/><stop offset="1" stop-color="#ffc77a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22325f"/><stop offset="1" stop-color="#5a68a0"/></linearGradient>
     <clipPath id="r"><rect width="512" height="512" rx="${rounded ? 114 : 0}"/></clipPath>
   </defs>
   <g clip-path="url(#r)">
     <rect width="512" height="512" fill="url(#bg)"/>
-    <g transform="translate(${inset} ${inset}) scale(${scale})">${art(c)}</g>
+    <g transform="translate(${inset} ${inset}) scale(${scale})">${art()}</g>
   </g>
 </svg>`;
 }
 
+// Monochrome notification badge: a simple cat-head silhouette (Android uses only the alpha channel).
 const badge = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <g stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none">
-    <line x1="48" y1="10" x2="48" y2="86"/><line x1="15" y1="29" x2="81" y2="67"/><line x1="15" y1="67" x2="81" y2="29"/>
-    <polyline points="38,16 48,26 58,16"/><polyline points="38,80 48,70 58,80"/>
-  </g></svg>`;
+  <path d="M20 40 L18 12 L38 28 Q48 24 58 28 L78 12 L76 40 Q82 52 76 64 Q66 82 48 82 Q30 82 20 64 Q14 52 20 40 Z" fill="#fff"/>
+</svg>`;
 
 const out = 'public/icons';
 mkdirSync(out, { recursive: true });
-const STYLE = 'midnight'; // other palettes are kept above for experimenting; the app ships one icon
-const full = Buffer.from(svg(STYLE));
-const round = Buffer.from(svg(STYLE, { rounded: true }));
-const mask = Buffer.from(svg(STYLE, { scale: 0.8 }));
+const full = Buffer.from(svg({ scale: 1.12 }));
+const round = Buffer.from(svg({ rounded: true, scale: 1.12 }));
+const mask = Buffer.from(svg({ scale: 0.95 }));
 await sharp(round).resize(192, 192).png().toFile(`${out}/icon-192.png`);
 await sharp(round).resize(512, 512).png().toFile(`${out}/icon-512.png`);
 await sharp(mask).resize(512, 512).png().toFile(`${out}/maskable-512.png`);
-await sharp(full).resize(180, 180).flatten({ background: STYLES[STYLE].bg[2] }).png().toFile(`${out}/apple-touch-icon.png`);
+await sharp(full).resize(180, 180).flatten({ background: '#0b1226' }).png().toFile(`${out}/apple-touch-icon.png`);
 await sharp(round).resize(32, 32).png().toFile(`${out}/favicon-32.png`);
-writeFileSync(`${out}/icon.svg`, svg(STYLE, { rounded: true }));
+writeFileSync(`${out}/icon.svg`, svg({ rounded: true, scale: 1.12 }));
 await sharp(Buffer.from(badge)).resize(96, 96).png().toFile(`${out}/badge-96.png`);
-console.log('Icons written to', out);
+// Preview sheet for humans (not shipped).
+const sizes = [180, 96, 60, 40];
+const tiles = await Promise.all(sizes.map((s) => sharp(round).resize(s, s).png().toBuffer()));
+const maskPrev = await sharp(mask).resize(180, 180).composite([{ input: Buffer.from('<svg width="180" height="180"><circle cx="90" cy="90" r="90" fill="#fff"/></svg>'), blend: 'dest-in' }]).png().toBuffer();
+let x = 20;
+const comps = tiles.map((input, i) => { const c = { input, left: x, top: 20 + (180 - sizes[i]) }; x += sizes[i] + 24; return c; });
+comps.push({ input: maskPrev, left: x, top: 20 });
+await sharp({ create: { width: x + 200, height: 220, channels: 4, background: '#1a1a22' } }).composite(comps).png().toFile('scripts/icon-preview.png');
+console.log('Window Cat icons written to', out);

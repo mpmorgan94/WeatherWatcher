@@ -101,6 +101,7 @@ export function renderAlerts() {
     <section class="card rise">
       <div class="card-head"><h2>Display</h2></div>
       <label class="row" style="border-top:0"><span class="grow"><span class="label">Animations</span><span class="hint">Snow, rain and stars in the window, swaying tags</span></span>${switchHtml('anim', s.animations, 'Animations')}</label>
+      <label class="row"><span class="grow"><span class="label">Cat companions</span><span class="hint">Pepper, Biscuit, Mochi and Smudge. Tap one to pet it. They tuck away during warnings.</span></span>${switchHtml('cats', s.cats !== false, 'Cat companions')}</label>
       <div class="row"><span class="grow"><span class="label">Units</span></span><div class="seg" id="unit-seg">${[['auto', 'Auto'], ['F', '°F'], ['C', '°C']].map(([v, l]) => `<button data-unit="${v}" aria-pressed="${s.unit === v}">${l}</button>`).join('')}</div></div>
     </section>
 
@@ -179,6 +180,7 @@ export function wireAlerts(root, { onLocation, rerender }) {
     rerender();
   });
   $('#anim').addEventListener('change', (e) => settings.set({ animations: e.target.checked }));
+  $('#cats').addEventListener('change', (e) => { settings.set({ cats: e.target.checked }); toast(e.target.checked ? 'The cats are back 🐾' : 'The cats are napping elsewhere'); });
   $('#unit-seg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-unit]');
     if (!b) return;

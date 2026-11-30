@@ -1,4 +1,5 @@
 import { cachedWeather, fetchWeather, reverse, syncDevice } from './api.js';
+import { pepperHtml, wirePetting } from './cats.js';
 import { openAlertSheet, renderToday, renderWeek, thresholdC } from './dashboard.js';
 import { ago, esc, localHour } from './format.js';
 import { disableZoom, initPullToRefresh } from './gestures.js';
@@ -82,7 +83,7 @@ function welcome() {
   const s = sceneFor(null, 'lamplight', 0);
   view.innerHTML = `
     <section class="welcome">
-      <div class="hero rise">${windowHtml(s)}</div>
+      <div class="hero rise"><div class="window-wrap">${windowHtml(s)}${pepperHtml('lamplight', false)}</div></div>
       <h1 class="rise" style="--i:1">${name}</h1>
       <p class="rise" style="--i:2">Pull up a chair. Cozy forecasts, and a gentle nudge before freezes, storms and other weather that matters.</p>
       <div class="actions rise" style="--i:3">
@@ -91,6 +92,7 @@ function welcome() {
       </div>
     </section>`;
   mountScene(view, s, settings.get().animations);
+  wirePetting(view);
   view.querySelector('#w-pick').addEventListener('click', () => openLocationSheet({ onDone: () => { data = null; refresh(); } }));
   view.querySelector('#w-gps').addEventListener('click', async (e) => {
     e.target.disabled = true;
@@ -164,12 +166,14 @@ function render() {
   if (tab === 'week') {
     view.innerHTML = renderWeek(data, arg ?? 0);
     view.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => history.replaceState(null, '', `#week/${b.dataset.day}`) || render()));
+    wirePetting(view);
     return;
   }
 
   const out = renderToday(data, { switcher: switcher(), promo: promoCard(), mood: currentMood() });
   view.innerHTML = out.html;
   mountScene(view, out.scene, settings.get().animations);
+  wirePetting(view);
   view.querySelectorAll('[data-alert]').forEach((b) => b.addEventListener('click', () => {
     const a = data.alerts.find((x) => x.id === b.dataset.alert);
     if (a) openAlertSheet(a, data.weather.tz);
@@ -255,6 +259,7 @@ addEventListener('hashchange', () => render());
 
 settings.subscribe((s, patch) => {
   if ('theme' in patch || 'animations' in patch) { applyLook(); if (route().tab === 'today') render(); }
+  if ('cats' in patch && route().tab !== 'alerts') render();
   if ('appName' in patch) applyIdentity();
   if (patch.prefs?.freezeF !== undefined) { applyLook(); refresh({ force: true }); }
   if ('home' in patch) { queueSync(); data = null; }
