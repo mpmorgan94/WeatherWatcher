@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+*.pem
+vapid-keys*.json
+dist/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Weather Watcher</title>
+  <meta name="description" content="Cozy forecasts with fast freeze and severe-weather alerts." />
+  <meta name="theme-color" content="#0e1630" id="theme-color" />
+  <meta name="color-scheme" content="dark light" />
+
+  <!-- PWA / iOS -->
+  <link rel="manifest" href="/manifest.webmanifest" id="manifest-link" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Weather Watcher" id="apple-title" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" id="apple-icon" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+
+  <link rel="preload" href="/vendor/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script>
+    // Apply the saved theme before first paint so there's no flash.
+    try {
+      var s = JSON.parse(localStorage.getItem('ww.settings') || '{}');
+      var m = localStorage.getItem('ww.lastMood');
+      document.documentElement.dataset.theme = s.theme && s.theme !== 'auto' ? s.theme : (m || 'midnight');
+      if (s.appName) document.title = s.appName;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="sky-glow" aria-hidden="true"></div>
+
+  <div id="app">
+    <header class="topbar">
+      <button class="place-pill" id="place-pill" aria-label="Change location">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg>
+        <span id="place-name">Weather Watcher</span>
+        <svg viewBox="0 0 24 24" class="ico chev"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn" id="settings-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.6 7.6 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4.9 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+    <main id="view" aria-live="polite"></main>
+  </div>
+
+  <div id="install-root"></div>
+  <div id="sheet-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

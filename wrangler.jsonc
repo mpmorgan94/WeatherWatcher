@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "weather-watcher",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/manifest.webmanifest"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "weather-watcher",
+      "database_id": "REPLACE_WITH_D1_ID"
+    }
+  ],
+  // Every minute: official alerts (NWS) are checked each run so a Freeze Warning reaches
+  // phones within ~1-2 minutes. Forecast-based checks run every 15 minutes inside the handler.
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BOFY1cY7_KBQtYIy4NP_LdrYH2IwErjkmSru7YaC5XJZVaoZwKY01XPCRPWpksrvG08EO-lbxEIBfZLxyhbFqGE",
+    "VAPID_SUBJECT": "https://weather-watcher.example"
+  },
+  "observability": { "enabled": true }
+}

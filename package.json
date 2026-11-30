@@ -1,0 +1,29 @@
+{
+  "name": "weather-watcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A cozy weather PWA with fast freeze & severe-weather push alerts, hosted on Cloudflare Workers.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/build-icons.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "vapid": "node scripts/generate-vapid.mjs",
+    "db:init:local": "wrangler d1 execute weather-watcher --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute weather-watcher --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@fontsource-variable/nunito": "^5.3.0",
+    "maplibre-gl": "^6.20.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
+}
