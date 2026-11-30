@@ -67,6 +67,26 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 .ico { width: 20px; height: 20px; flex: none; }
 
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Pull-to-refresh */
+.ptr {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); z-index: 30;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
+}
+.ptr-bubble {
+  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sheet); border: 1px solid var(--card-border); box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--accent);
+  transition: background 0.25s, color 0.25s, transform 0.25s;
+}
+.ptr-icon { width: 22px; height: 22px; }
+.ptr-text { font-size: 12px; font-weight: 800; color: var(--text-dim); letter-spacing: 0.02em; white-space: nowrap; }
+.ptr.ready .ptr-bubble { background: var(--accent); color: var(--accent-ink); transform: scale(1.08); }
+.ptr.loading .ptr-icon { animation: spin 0.9s linear infinite; }
+.ptr.done .ptr-bubble { background: var(--ok); color: #0b1226; }
+
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .sky-glow {
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
@@ -235,7 +255,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 select.input { appearance: none; padding-right: 30px; }
 .inline-selects { display: flex; gap: 8px; align-items: center; color: var(--text-dim); font-weight: 700; }
-.inline-selects select { width: auto; padding: 8px 12px; font-size: 14px; }
+.inline-selects select { width: auto; padding: 8px 12px; font-size: 16px; } /* ≥16px stops iOS focus-zoom */
 
 /* Theme + icon pickers */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }

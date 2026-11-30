@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Weather Watcher</title>
   <meta name="description" content="Cozy forecasts with fast freeze and severe-weather alerts." />
   <meta name="theme-color" content="#0e1630" id="theme-color" />
@@ -32,6 +32,12 @@
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="ptr" class="ptr" aria-hidden="true">
+    <div class="ptr-bubble">
+      <svg viewBox="0 0 24 24" class="ptr-icon"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <span class="ptr-text">Pull to refresh</span>
+  </div>
   <div class="sky-glow" aria-hidden="true"></div>
 
   <div id="app">

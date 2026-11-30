@@ -1,6 +1,7 @@
 import { cachedWeather, fetchWeather, reverse, syncDevice } from './api.js';
 import { openAlertSheet, renderDashboard } from './dashboard.js';
 import { ago, esc } from './format.js';
+import { disableZoom, initPullToRefresh } from './gestures.js';
 import { injectDefs } from './icons.js';
 import { showBanner, openInstallSheet } from './install.js';
 import { getPosition, openLocationSheet } from './location.js';
@@ -238,6 +239,8 @@ if ('serviceWorker' in navigator) {
 }
 
 // ---------- Boot ----------
+disableZoom();
+initPullToRefresh(() => refresh({ force: true }), { canPull: () => !!activePlace() && !!data });
 applyIdentity();
 applyLook();
 refresh();
